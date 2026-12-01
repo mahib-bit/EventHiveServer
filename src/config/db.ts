@@ -58,6 +58,44 @@ export const initDB = async () => {
                 updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
         `);
+
+        await pool.query(`
+            CREATE OR REPLACE FUNCTION update_updated_at()
+            RETURNS TRIGGER AS $$
+            BEGIN
+                NEW.updated_at = CURRENT_TIMESTAMP;
+                RETURN NEW;
+            END;
+            $$ LANGUAGE plpgsql;
+        `);
+
+        await pool.query(`
+            DROP TRIGGER IF EXISTS users_updated_at ON users;
+
+            CREATE TRIGGER users_updated_at
+            BEFORE UPDATE ON users
+            FOR EACH ROW
+            EXECUTE FUNCTION update_updated_at();
+        `);
+
+        await pool.query(`
+            DROP TRIGGER IF EXISTS events_updated_at ON events;
+
+            CREATE TRIGGER events_updated_at
+            BEFORE UPDATE ON events
+            FOR EACH ROW
+            EXECUTE FUNCTION update_updated_at();
+        `);
+
+        await pool.query(`
+            DROP TRIGGER IF EXISTS bookings_updated_at ON bookings;
+
+            CREATE TRIGGER bookings_updated_at
+            BEFORE UPDATE ON bookings
+            FOR EACH ROW
+            EXECUTE FUNCTION update_updated_at();
+        `);   
+
         console.log("Database connected!!");
 
     } catch (error) {
