@@ -1,6 +1,6 @@
 import { pool } from "../../config/db";
 import AppError from "../../utils/appError";
-import type { IEvent } from "./event.interface";
+import type { IEvent, IUpdateEvent } from "./event.interface";
 
 
 const createEventIntoDB = async (payload: IEvent, organizerId: number) => {
@@ -38,7 +38,124 @@ const createEventIntoDB = async (payload: IEvent, organizerId: number) => {
 
 }
 
+const updateEventIntoDB = async (
+    id: number,
+    organizerId: number,
+    payload: IUpdateEvent
+) => {
+
+    const client = await pool.connect();
+
+    try {
+        await client.query('BEGIN');
+
+        if (!Number.isInteger(id) || id <= 0) {
+            throw new AppError(404, 'Event not found');
+        }
+
+        const eventResult = await client.query(
+            `SELECT * FROM events WHERE id = $1 FOR UPDATE`,
+            [id]
+        );
+
+        if (eventResult.rows.length === 0) {
+            throw new AppError(404, 'Event not found');
+        }
+
+        const event = eventResult.rows[0];
+
+        if (event.organizer_id !== organizerId) {
+            throw new AppError(403, 'You cannot update this event');
+        }
+
+        const allowedFields = [
+            'title',
+            'description',
+            'category',
+            'date',
+            'location',
+            'total_seats',
+            'price'
+        ];
+
+        const updates: string[] = [];
+        const values: (string | number)[] = [];
+
+        for (const field of allowedFields) {
+            const value = payload[field as keyof IUpdateEvent];
+
+            if (value !== undefined) {
+                values.push(value);
+                updates.push(`${field} = $${values.length}`);
+            }
+        }
+
+        if (updates.length === 0) {
+            throw new AppError(400, 'At least one field is required to update');
+        }
+
+        if (payload.total_seats !== undefined) {
+
+            if (!Number.isInteger(payload.total_seats) ||
+                payload.total_seats <= 0) {
+                throw new AppError(400, 'Total seats must be a positive number');
+            }
+
+            const bookingResult = await client.query(
+                `SELECT COALESCE(SUM(tickets_booked), 0) AS sold_tickets
+                 FROM bookings
+                 WHERE event_id = $1 AND status = 'confirmed'`,
+                [id]
+            );
+
+            const soldTickets = Number(bookingResult.rows[0].sold_tickets);
+
+            if (payload.total_seats < soldTickets) {
+                throw new AppError(400, 'Total seats cannot be less than booked tickets');
+            }
+
+            const availableSeats = payload.total_seats - soldTickets;
+
+            values.push(availableSeats);
+            updates.push(`available_seats = $${values.length}`);
+        }
+
+        if (payload.price !== undefined &&
+            (!Number.isFinite(Number(payload.price)) || Number(payload.price) < 0)) {
+            throw new AppError(400, 'Price must be zero or greater');
+        }
+
+        if (payload.date !== undefined &&
+            Number.isNaN(new Date(payload.date).getTime())) {
+            throw new AppError(400, 'Invalid event date');
+        }
+
+        values.push(id);
+
+        const result = await client.query(
+            `UPDATE events
+             SET ${updates.join(', ')}
+             WHERE id = $${values.length}
+             RETURNING *`,
+            values
+        );
+
+        await client.query('COMMIT');
+
+        return result.rows[0];
+
+    } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+
+    } finally {
+        client.release();
+    }
+};
+
 
 export const eventService = {
-    createEventIntoDB
+    createEventIntoDB,
+    updateEventIntoDB,
+
 }

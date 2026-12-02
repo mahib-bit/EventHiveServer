@@ -6,4 +6,6 @@ const router = Router();
 
 router.post('/', authMiddleware.auth, authMiddleware.authorize('organizer'), eventController.createEvent)
 
+router.patch('/:id', authMiddleware.auth, authMiddleware.authorize('organizer'), eventController.updateEvent)
+
 export default router;
