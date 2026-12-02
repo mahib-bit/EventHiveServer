@@ -1,12 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import AppError from '../utils/appError';
 
-const errorMiddleware = (
-    err: Error,
-    req: Request,
-    res: Response,
-    next: NextFunction
-) => {
+const errorMiddleware = (err: Error, req: Request, res: Response, next: NextFunction) => {
 
     const statusCode = err instanceof AppError ? err.statusCode : 500;
 
