@@ -38,7 +38,51 @@ const createEventIntoDB = async (payload: IEvent, organizerId: number) => {
 
 }
 
+const getSingleEventFromDB = async (id: number) => {
 
+    if (!Number.isInteger(id) || id <= 0) {
+        throw new AppError(404, 'Event not found');
+    }
+
+    const result = await pool.query(
+        `SELECT
+            e.*,
+            u.id AS organizer_obj_id,
+            u.name AS organizer_name,
+            u.email AS organizer_email
+        FROM events e
+        JOIN users u ON e.organizer_id = u.id
+        WHERE e.id = $1`,
+        [id]
+    );
+
+    if (result.rows.length === 0) {
+        throw new AppError(404, 'Event not found');
+    }
+
+    return result.rows[0];
+};
+
+const getAllEventsFromDB = async (search?: string) => {
+
+    let result;
+
+    if (search) {
+        result = await pool.query(
+            `SELECT * FROM events
+             WHERE title ILIKE $1 OR description ILIKE $1
+             ORDER BY created_at DESC`,
+            [`%${search}%`]
+        );
+    } else {
+        result = await pool.query(
+            `SELECT * FROM events
+             ORDER BY created_at DESC`
+        );
+    }
+
+    return result.rows;
+};
 
 const updateEventIntoDB = async (
     id: number,
@@ -174,7 +218,7 @@ const deleteEventFromDB = async (id: number, organizerId: number) => {
     }
 
     const confirmedBooking = await pool.query(
-    `   SELECT 1 FROM bookings
+        `   SELECT 1 FROM bookings
         WHERE event_id = $1 AND status = 'confirmed'
         LIMIT 1
      `,
@@ -194,6 +238,6 @@ export const eventService = {
     createEventIntoDB,
     updateEventIntoDB,
     deleteEventFromDB,
-    
-
+    getSingleEventFromDB,
+    getAllEventsFromDB
 }

@@ -16,6 +16,45 @@ const createEvent = async (req: Request, res: Response) =>{
     })
 }
 
+const getSingleEvent = async (req: Request, res: Response) => {
+
+    const id = Number(req.params.id);
+
+    const result = await eventService.getSingleEventFromDB(id);
+
+    res.status(200).json({
+        success: true,
+        message: 'Event retrieved successfully',
+        data: result
+    });
+};
+
+const getAllEvents = async (req: Request, res: Response) => {
+
+    const search = typeof req.query.search === 'string'? req.query.search : undefined;
+
+    const result = await eventService.getAllEventsFromDB(search);
+
+    res.status(200).json({
+        success: true,
+        message: 'Events retrieved successfully',
+        data: result
+    });
+};
+
+const deleteEvent = async (req: Request, res: Response) => {
+
+    const id = Number(req.params.id);
+
+    await eventService.deleteEventFromDB(id, req.user!.id);
+
+    res.status(200).json({
+        success: true,
+        message: 'Event deleted successfully',
+        data: null
+    });
+};
+
 const updateEvent = async (req: Request, res: Response) => {
 
     const id = Number(req.params.id);
@@ -36,5 +75,7 @@ const updateEvent = async (req: Request, res: Response) => {
 export const eventController = {
     createEvent,
     updateEvent,
-    
+    deleteEvent,
+    getAllEvents,
+    getSingleEvent
 }
