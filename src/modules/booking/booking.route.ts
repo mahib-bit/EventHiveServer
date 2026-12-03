@@ -8,6 +8,6 @@ router.use(authMiddleware.auth);
 
 router.post('/',bookingController.createBooking )
 router.get('/',bookingController.getMyBooking)
-router.patch('/:id/cancel', )
+router.patch('/:id/cancel',bookingController.cancelBooking )
 
 export default router;

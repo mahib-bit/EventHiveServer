@@ -16,21 +16,34 @@ const createBooking = async (req: Request, res: Response) =>{
     })
 }
 
-const getMyBooking = async (req: Request, res: Response) =>{
-    const result = await bookingService.getMyBookingsFromDB(
-        req.user!.id,
-    )
+const getMyBooking = async (req: Request, res: Response) => {
+  const result = await bookingService.getMyBookingsFromDB(req.user!.id);
 
-    res.status(201).json({
+  res.status(200).json({
+    success: true,
+    message: 'Bookings retrieved successfully',
+    data: result,
+  });
+};
+
+const cancelBooking = async (req: Request, res: Response) => {
+
+    const id = Number(req.params.id);
+
+    const result = await bookingService.cancelBookingIntoDB(
+        id,
+        req.user!.id
+    );
+
+    res.status(200).json({
         success: true,
-        message: 'Booking created successfully',
+        message: 'Booking cancelled successfully',
         data: result
-    })
-}
-
-
+    });
+};
 
 export const bookingController = {
     createBooking,
-    getMyBooking
+    getMyBooking,
+    cancelBooking
 }
