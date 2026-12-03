@@ -7,7 +7,7 @@ const router = Router();
 router.use(authMiddleware.auth);
 
 router.post('/',bookingController.createBooking )
-router.get('/',)
+router.get('/',bookingController.getMyBooking)
 router.patch('/:id/cancel', )
 
 export default router;

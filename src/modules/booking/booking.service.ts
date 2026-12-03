@@ -73,6 +73,27 @@ const createBookingIntoDB = async (
     }
 };
 
+const getMyBookingsFromDB = async (attendeeId: number) =>{
+    const result = await pool.query(
+        `
+        SELECT
+        b.*,
+        json_build_object(
+            'id', e.id,
+            'title', e.title,
+            'date', e.date,
+            'location', e.location
+        ) AS event
+         FROM bookings b
+         JOIN events e ON b.event_id = e.id
+         WHERE b. attendee_id = $1
+         ORDERED BY b.created_at DESC
+        `,[attendeeId]
+    )
+    return result.rows
+}
+
 export const bookingService = {
     createBookingIntoDB,
+    getMyBookingsFromDB
 };
