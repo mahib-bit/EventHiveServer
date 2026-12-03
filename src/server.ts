@@ -1,19 +1,13 @@
 import app from './app';
-import { initDB } from './config/db';
 import config from './config/env';
+import { initDB } from './config/db';
 
-const startServer = async () => {
-    try {
-        await initDB();
+await initDB();
 
-        app.listen(config, () => {
-
-            console.log(`Server running on port ${config.port}`);
-        });
-    } catch (error) {
-        console.log("Server startup failed:", error)
-        process.exit(1);
-    }
+if (!process.env.VERCEL) {
+    app.listen(config.port, () => {
+        console.log(`Server running on port ${config.port}`);
+    });
 }
 
-startServer();
+export default app;
